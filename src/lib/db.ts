@@ -1,10 +1,17 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+import { COPING_OPTIONS, type CopingOption } from "./config";
 import { logEvent } from "./logger";
 
+export interface MomentAnswers {
+  whatHappened: string;
+  firstThought: string;
+  alternativeInterpretation: string;
+  copingChoice: CopingOption | null;
+}
+
 export interface PatientAnswers {
-  q1: string;
-  q2: string;
-  rating: number | null;
+  challenging: MomentAnswers;
+  successful: MomentAnswers;
 }
 
 export interface PatientState {
@@ -22,7 +29,18 @@ export type ClearOutcome =
   | { ok: true; version: number; answers: PatientAnswers; updated_at: string }
   | { ok: false; current_version: number };
 
-const EMPTY_ANSWERS: PatientAnswers = { q1: "", q2: "", rating: null };
+const EMPTY_MOMENT: MomentAnswers = {
+  whatHappened: "",
+  firstThought: "",
+  alternativeInterpretation: "",
+  copingChoice: null,
+};
+
+export const EMPTY_ANSWERS: PatientAnswers = {
+  challenging: { ...EMPTY_MOMENT },
+  successful: { ...EMPTY_MOMENT },
+};
+
 const MAX_FAILED_ATTEMPTS = 5;
 const COOLDOWN_MS = 15 * 60 * 1000;
 
@@ -45,7 +63,7 @@ export async function ensureSchema(): Promise<void> {
         CREATE TABLE IF NOT EXISTS patient_responses (
           patient_slug TEXT PRIMARY KEY,
           version INTEGER NOT NULL DEFAULT 1,
-          answers JSONB NOT NULL DEFAULT '{"q1":"","q2":"","rating":null}'::jsonb,
+          answers JSONB NOT NULL,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
@@ -66,21 +84,40 @@ export async function ensureSchema(): Promise<void> {
   return schemaReadyPromise;
 }
 
-function normalizeAnswers(raw: unknown): PatientAnswers {
-  if (!raw || typeof raw !== "object") {
-    return { ...EMPTY_ANSWERS };
+function normalizeMoment(raw: unknown): MomentAnswers {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...EMPTY_MOMENT };
   }
   const obj = raw as Record<string, unknown>;
-  const q1 = typeof obj.q1 === "string" ? obj.q1 : "";
-  const q2 = typeof obj.q2 === "string" ? obj.q2 : "";
-  const rating =
-    typeof obj.rating === "number" &&
-    Number.isInteger(obj.rating) &&
-    obj.rating >= 1 &&
-    obj.rating <= 7
-      ? obj.rating
+  const copingChoice =
+    typeof obj.copingChoice === "string" &&
+    (COPING_OPTIONS as readonly string[]).includes(obj.copingChoice)
+      ? (obj.copingChoice as CopingOption)
       : null;
-  return { q1, q2, rating };
+
+  return {
+    whatHappened: typeof obj.whatHappened === "string" ? obj.whatHappened : "",
+    firstThought: typeof obj.firstThought === "string" ? obj.firstThought : "",
+    alternativeInterpretation:
+      typeof obj.alternativeInterpretation === "string"
+        ? obj.alternativeInterpretation
+        : "",
+    copingChoice,
+  };
+}
+
+function normalizeAnswers(raw: unknown): PatientAnswers {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {
+      challenging: { ...EMPTY_MOMENT },
+      successful: { ...EMPTY_MOMENT },
+    };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    challenging: normalizeMoment(obj.challenging),
+    successful: normalizeMoment(obj.successful),
+  };
 }
 
 /**

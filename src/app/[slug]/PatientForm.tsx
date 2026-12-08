@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { QuestionDefinition, RatingDefinition } from "@/lib/config";
-import type { PatientAnswers } from "@/lib/db";
+import type { CopingOption, SubsectionDefinition } from "@/lib/config";
+import type { MomentAnswers, PatientAnswers } from "@/lib/db";
 
 type SaveStatus = "saved" | "saving" | "offline" | "conflict";
 
@@ -13,8 +14,9 @@ interface InitialState {
 
 interface PatientFormProps {
   slug: string;
-  questions: readonly QuestionDefinition[];
-  ratingConfig: RatingDefinition;
+  pageTitle: string;
+  subsections: readonly SubsectionDefinition[];
+  copingOptions: readonly CopingOption[];
   initialState: InitialState | null;
 }
 
@@ -25,13 +27,25 @@ const STATUS_LABELS: Record<SaveStatus, string> = {
   conflict: "נדרש רענון — התנגשות גרסאות",
 };
 
-const EMPTY_ANSWERS: PatientAnswers = { q1: "", q2: "", rating: null };
+const EMPTY_MOMENT: MomentAnswers = {
+  whatHappened: "",
+  firstThought: "",
+  alternativeInterpretation: "",
+  copingChoice: null,
+};
+
+const EMPTY_ANSWERS: PatientAnswers = {
+  challenging: { ...EMPTY_MOMENT },
+  successful: { ...EMPTY_MOMENT },
+};
+
 const DEBOUNCE_MS = 600;
 
 export default function PatientForm({
   slug,
-  questions,
-  ratingConfig,
+  pageTitle,
+  subsections,
+  copingOptions,
   initialState,
 }: PatientFormProps) {
   const [unlocked, setUnlocked] = useState(initialState !== null);
@@ -242,7 +256,17 @@ export default function PatientForm({
     }
   };
 
-  const scheduleAutoSave = (nextAnswers: PatientAnswers) => {
+  const updateMoment = (
+    sectionKey: keyof PatientAnswers,
+    patch: Partial<MomentAnswers>
+  ) => {
+    const nextAnswers: PatientAnswers = {
+      ...answers,
+      [sectionKey]: {
+        ...answers[sectionKey],
+        ...patch,
+      },
+    };
     setAnswers(nextAnswers);
     latestAnswersRef.current = nextAnswers;
 
@@ -316,165 +340,245 @@ export default function PatientForm({
 
   if (!unlocked) {
     return (
-      <main className="page-container">
-        <header className="page-header">
-          <h1 className="page-title">כניסה לדף ({slug})</h1>
-        </header>
-        <form onSubmit={handleUnlockSubmit}>
-          <div className="field-group">
-            <label className="field-label" htmlFor="passcode-input">
-              סיסמה
-            </label>
-            <input
-              id="passcode-input"
-              className="text-input"
-              type="password"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              autoComplete="current-password"
-              disabled={authSubmitting}
-            />
-            {authError ? <p className="error-text">{authError}</p> : null}
-          </div>
-          <button
-            className="btn btn-primary"
-            type="submit"
-            disabled={authSubmitting}
-          >
-            {authSubmitting ? "בודק..." : "כניסה"}
-          </button>
-        </form>
-      </main>
+      <div className="mockup-shell" data-bg="electric-dots">
+        <main className="page-container">
+          <section className="hero-card" aria-label="כניסה">
+            <div className="hero-media">
+              <Image
+                src="/images/hero-banner.jpg"
+                alt="גיבור על ומכונית מרוץ בסגנון קומיקס"
+                width={1200}
+                height={675}
+                priority
+                className="hero-img"
+              />
+            </div>
+            <div className="hero-bar">
+              <h1 className="page-title">כניסה לדף ({slug})</h1>
+            </div>
+          </section>
+
+          <section className="moment-section">
+            <div className="moment-body">
+              <form onSubmit={handleUnlockSubmit}>
+                <div className="field-group">
+                  <label className="field-label" htmlFor="passcode-input">
+                    סיסמה
+                  </label>
+                  <input
+                    id="passcode-input"
+                    className="text-input"
+                    type="password"
+                    value={passcode}
+                    onChange={(e) => setPasscode(e.target.value)}
+                    autoComplete="current-password"
+                    disabled={authSubmitting}
+                  />
+                  {authError ? <p className="error-text">{authError}</p> : null}
+                </div>
+                <button
+                  className="btn btn-primary"
+                  type="submit"
+                  disabled={authSubmitting}
+                >
+                  {authSubmitting ? "בודק..." : "כניסה"}
+                </button>
+              </form>
+            </div>
+          </section>
+        </main>
+      </div>
     );
   }
 
-  const ratingTicks: number[] = [];
-  for (let v = ratingConfig.min; v <= ratingConfig.max; v += 1) {
-    ratingTicks.push(v);
-  }
-
   return (
-    <main className="page-container">
-      <header className="page-header">
-        <h1 className="page-title">סיכום שבועי ({slug})</h1>
-        <span className={`save-status save-status--${saveStatus}`}>
-          {STATUS_LABELS[saveStatus]}
-        </span>
-      </header>
+    <div className="mockup-shell" data-bg="electric-dots">
+      <main className="page-container">
+        <section className="hero-card" aria-label="כותרת">
+          <div className="hero-media">
+            <Image
+              src="/images/hero-banner.jpg"
+              alt="גיבור על ומכונית מרוץ בסגנון קומיקס"
+              width={1200}
+              height={675}
+              priority
+              className="hero-img"
+            />
+          </div>
+          <div className="hero-bar">
+            <h1 className="page-title">{pageTitle}</h1>
+            <span className={`save-status save-status--${saveStatus}`}>
+              {STATUS_LABELS[saveStatus]}
+            </span>
+          </div>
+        </section>
 
-      {saveStatus === "conflict" ? (
-        <div className="conflict-banner" role="alert">
-          <p>התוכן עודכן ממכשיר אחר. יש לרענן את הדף לפני שמירה נוספת.</p>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void loadLatestState()}
-          >
-            רענן דף
-          </button>
-        </div>
-      ) : null}
-
-      {questions.map((q) => (
-        <div key={q.question_id} className="field-group">
-          <label className="field-label" htmlFor={`${q.question_id}-input`}>
-            {q.prompt_he}
-          </label>
-          <textarea
-            id={`${q.question_id}-input`}
-            className="textarea-input"
-            maxLength={q.max_length}
-            value={answers[q.question_id]}
-            disabled={saveStatus === "conflict"}
-            onChange={(e) =>
-              scheduleAutoSave({
-                ...answers,
-                [q.question_id]: e.target.value,
-              })
-            }
-            placeholder="כתוב/י כאן..."
-          />
-        </div>
-      ))}
-
-      <div className="field-group">
-        <div className="rating-header">
-          <label className="field-label" htmlFor="rating-slider">
-            {ratingConfig.label_he}
-          </label>
-          <span
-            className="rating-value"
-            dir={answers.rating !== null ? "ltr" : "rtl"}
-          >
-            {answers.rating !== null
-              ? `${answers.rating} / ${ratingConfig.max}`
-              : "לא נבחר"}
-          </span>
-        </div>
-        <input
-          id="rating-slider"
-          type="range"
-          min={ratingConfig.min}
-          max={ratingConfig.max}
-          step={1}
-          className="rating-slider"
-          disabled={saveStatus === "conflict"}
-          value={answers.rating ?? 4}
-          onChange={(e) =>
-            scheduleAutoSave({
-              ...answers,
-              rating: Number(e.target.value),
-            })
-          }
-          onPointerDown={() => {
-            if (answers.rating === null && saveStatus !== "conflict") {
-              scheduleAutoSave({ ...answers, rating: 4 });
-            }
-          }}
-        />
-        <div className="rating-ticks" aria-hidden="true">
-          {ratingTicks.map((value) => (
-            <span key={value}>{value}</span>
-          ))}
-        </div>
-      </div>
-
-      {!confirmClearOpen ? (
-        <div className="actions-row">
-          <button
-            type="button"
-            className="btn btn-danger"
-            disabled={clearing || saveStatus === "conflict"}
-            onClick={() => setConfirmClearOpen(true)}
-          >
-            נקה דף
-          </button>
-        </div>
-      ) : (
-        <div className="confirm-box" role="alertdialog" aria-label="אישור מחיקה">
-          <p className="confirm-text">
-            האם למחוק את כל התשובות והדירוג לצמיתות?
-          </p>
-          <div className="actions-row">
-            <button
-              type="button"
-              className="btn btn-danger-solid"
-              disabled={clearing}
-              onClick={() => void handleConfirmClear()}
-            >
-              {clearing ? "מוחק..." : "אישור מחיקה"}
-            </button>
+        {saveStatus === "conflict" ? (
+          <div className="conflict-banner" role="alert">
+            <p>התוכן עודכן ממכשיר אחר. יש לרענן את הדף לפני שמירה נוספת.</p>
             <button
               type="button"
               className="btn"
-              disabled={clearing}
-              onClick={() => setConfirmClearOpen(false)}
+              onClick={() => void loadLatestState()}
             >
-              ביטול
+              רענן דף
             </button>
           </div>
-        </div>
-      )}
-    </main>
+        ) : null}
+
+        {subsections.map(({ key, title_he, image_src, image_alt }) => {
+          const moment = answers[key];
+          return (
+            <section
+              key={key}
+              className={`moment-section moment-section--${key}`}
+              aria-label={title_he}
+            >
+              <div className="moment-media">
+                <Image
+                  src={image_src}
+                  alt={image_alt}
+                  width={1200}
+                  height={800}
+                  className="moment-img"
+                />
+              </div>
+
+              <div className="moment-body">
+                <h2 className="moment-title">{title_he}</h2>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor={`${key}-happened`}>
+                    מה קרה? (עובדות)
+                  </label>
+                  <textarea
+                    id={`${key}-happened`}
+                    className="textarea-3lines"
+                    rows={3}
+                    maxLength={10000}
+                    disabled={saveStatus === "conflict"}
+                    value={moment.whatHappened}
+                    onChange={(e) =>
+                      updateMoment(key, { whatHappened: e.target.value })
+                    }
+                    placeholder="כתוב/י כאן..."
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor={`${key}-thought`}>
+                    מה המחשבה הראשונה שקפצה לי?
+                  </label>
+                  <textarea
+                    id={`${key}-thought`}
+                    className="textarea-3lines"
+                    rows={3}
+                    maxLength={10000}
+                    disabled={saveStatus === "conflict"}
+                    value={moment.firstThought}
+                    onChange={(e) =>
+                      updateMoment(key, { firstThought: e.target.value })
+                    }
+                    placeholder="כתוב/י כאן..."
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor={`${key}-alt`}>
+                    איזה פירוש אחר אפשרי יכול להיות?
+                  </label>
+                  <textarea
+                    id={`${key}-alt`}
+                    className="textarea-3lines"
+                    rows={3}
+                    maxLength={10000}
+                    disabled={saveStatus === "conflict"}
+                    value={moment.alternativeInterpretation}
+                    onChange={(e) =>
+                      updateMoment(key, {
+                        alternativeInterpretation: e.target.value,
+                      })
+                    }
+                    placeholder="כתוב/י כאן..."
+                  />
+                </div>
+
+                <div className="field-group">
+                  <span className="field-label" id={`${key}-coping-label`}>
+                    איך התמודדתי בארוע?
+                  </span>
+                  <div
+                    className="checkbox-list"
+                    role="group"
+                    aria-labelledby={`${key}-coping-label`}
+                  >
+                    {copingOptions.map((option) => {
+                      const checked = moment.copingChoice === option;
+                      return (
+                        <label
+                          key={option}
+                          className={`checkbox-option${checked ? " checkbox-option--checked" : ""}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={saveStatus === "conflict"}
+                            onChange={() =>
+                              updateMoment(key, {
+                                copingChoice: checked ? null : option,
+                              })
+                            }
+                          />
+                          <span>{option}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </section>
+          );
+        })}
+
+        {!confirmClearOpen ? (
+          <div className="actions-row">
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={clearing || saveStatus === "conflict"}
+              onClick={() => setConfirmClearOpen(true)}
+            >
+              נקה דף
+            </button>
+          </div>
+        ) : (
+          <div
+            className="confirm-box"
+            role="alertdialog"
+            aria-label="אישור מחיקה"
+          >
+            <p className="confirm-text">האם למחוק הכל?</p>
+            <div className="actions-row">
+              <button
+                type="button"
+                className="btn btn-danger-solid"
+                disabled={clearing}
+                onClick={() => void handleConfirmClear()}
+              >
+                {clearing ? "מוחק..." : "אישור מחיקה"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={clearing}
+                onClick={() => setConfirmClearOpen(false)}
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }

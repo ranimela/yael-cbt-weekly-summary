@@ -7,44 +7,52 @@ import {
   validateSavePayload,
 } from "../src/lib/validation";
 
-test("validateSavePayload enforces version, string lengths, and 1..7 rating", () => {
+const VALID_MOMENT = {
+  whatHappened: "שיחקתי בהפסקה",
+  firstThought: "לא ירצו לשחק איתי",
+  alternativeInterpretation: "אולי הם פשוט לא שמו לב",
+  copingChoice: "אני גאה בעצמי",
+};
+
+test("validateSavePayload enforces version, string lengths, and valid copingChoice", () => {
   const valid = validateSavePayload({
     expected_version: 1,
-    answers: { q1: "שלום", q2: "טוב", rating: 5 },
+    answers: {
+      challenging: VALID_MOMENT,
+      successful: {
+        whatHappened: "",
+        firstThought: "",
+        alternativeInterpretation: "",
+        copingChoice: null,
+      },
+    },
   });
   assert.equal(valid.ok, true);
-
-  const validNullRating = validateSavePayload({
-    expected_version: 2,
-    answers: { q1: "", q2: "", rating: null },
-  });
-  assert.equal(validNullRating.ok, true);
 
   assert.equal(
     validateSavePayload({
       expected_version: 0,
-      answers: { q1: "", q2: "", rating: null },
+      answers: { challenging: VALID_MOMENT, successful: VALID_MOMENT },
     }).ok,
     false
   );
   assert.equal(
     validateSavePayload({
       expected_version: 1,
-      answers: { q1: "", q2: "", rating: 8 },
+      answers: {
+        challenging: { ...VALID_MOMENT, copingChoice: "אפשרות לא תקינה" },
+        successful: VALID_MOMENT,
+      },
     }).ok,
     false
   );
   assert.equal(
     validateSavePayload({
       expected_version: 1,
-      answers: { q1: "", q2: "", rating: 3.5 },
-    }).ok,
-    false
-  );
-  assert.equal(
-    validateSavePayload({
-      expected_version: 1,
-      answers: { q1: "a".repeat(10001), q2: "", rating: null },
+      answers: {
+        challenging: { ...VALID_MOMENT, whatHappened: "a".repeat(10001) },
+        successful: VALID_MOMENT,
+      },
     }).ok,
     false
   );
@@ -68,8 +76,8 @@ test("validateClearPayload requires positive expected_version and confirm_clear:
 
 test("resolveAuthorizedPatient enforces 404 on unknown slug and 401 on cross-slug cookie", () => {
   process.env.PATIENTS_CONFIG_JSON = JSON.stringify({
-    patient1: "fixture-pass-1",
-    patient2: "fixture-pass-2",
+    p1: "fixture-pass-1",
+    p2: "fixture-pass-2",
   });
   process.env.SESSION_SECRET = "fixture-session-secret-min-16-chars";
 
@@ -80,26 +88,26 @@ test("resolveAuthorizedPatient enforces 404 on unknown slug and 401 on cross-slu
     assert.equal(unknownRes.response.status, 404);
   }
 
-  const p1Token = createSessionToken("patient1");
-  const crossReq = new Request("https://example.com/api/patient/patient2/state", {
+  const p1Token = createSessionToken("p1");
+  const crossReq = new Request("https://example.com/api/patient/p2/state", {
     headers: {
-      cookie: `${getCookieName("patient1")}=${encodeURIComponent(p1Token)}`,
+      cookie: `${getCookieName("p1")}=${encodeURIComponent(p1Token)}`,
     },
   });
-  const crossRes = resolveAuthorizedPatient(crossReq, "patient2");
+  const crossRes = resolveAuthorizedPatient(crossReq, "p2");
   assert.equal(crossRes.ok, false);
   if (!crossRes.ok) {
     assert.equal(crossRes.response.status, 401);
   }
 
-  const validReq = new Request("https://example.com/api/patient/patient1.html/state", {
+  const validReq = new Request("https://example.com/api/patient/p1.html/state", {
     headers: {
-      cookie: `${getCookieName("patient1")}=${encodeURIComponent(p1Token)}`,
+      cookie: `${getCookieName("p1")}=${encodeURIComponent(p1Token)}`,
     },
   });
-  const validRes = resolveAuthorizedPatient(validReq, "patient1.html");
+  const validRes = resolveAuthorizedPatient(validReq, "p1.html");
   assert.equal(validRes.ok, true);
   if (validRes.ok) {
-    assert.equal(validRes.slug, "patient1");
+    assert.equal(validRes.slug, "p1");
   }
 });
