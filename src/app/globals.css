@@ -166,6 +166,12 @@ body {
   margin-top: 20px;
 }
 
+.status-footer {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-start;
+}
+
 .confirm-box {
   margin-top: 20px;
   padding: 16px;
