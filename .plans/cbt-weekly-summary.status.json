@@ -1,0 +1,24 @@
+{
+  "feature": "cbt-weekly-summary",
+  "lane": "full",
+  "state": "shipped",
+  "high_risk": true,
+  "gate_mode": "validator",
+  "validation_mode": "host",
+  "review_rounds": 2,
+  "tasks_total": 6,
+  "tasks_done": 6,
+  "current_task": 6,
+  "fix_attempts": 0,
+  "validator_token": {
+    "result": "PASS",
+    "task": 6,
+    "timestamp": "2026-12-08T13:45:00+02:00",
+    "mode": "host"
+  },
+  "blocked": {
+    "by": null,
+    "reason": null,
+    "from_state": null
+  }
+}

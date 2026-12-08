@@ -1,0 +1,176 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #111111;
+  line-height: 1.5;
+}
+
+.page-container {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #cccccc;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.save-status {
+  font-size: 0.875rem;
+  padding: 4px 8px;
+  border: 1px solid #cccccc;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.save-status--saving {
+  background: #f5f5f5;
+}
+
+.save-status--offline {
+  border-color: #996600;
+}
+
+.save-status--conflict {
+  border-color: #b00020;
+  color: #b00020;
+}
+
+.field-group {
+  margin-bottom: 20px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.text-input,
+.textarea-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  border: 1px solid #888888;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111111;
+}
+
+.textarea-input {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.rating-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.rating-header .field-label {
+  margin-bottom: 0;
+}
+
+.rating-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.rating-slider {
+  width: 100%;
+  height: 36px;
+  accent-color: #111111;
+  cursor: pointer;
+}
+
+.rating-ticks {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: #444444;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 1rem;
+  font-family: inherit;
+  border: 1px solid #111111;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111111;
+  cursor: pointer;
+}
+
+.btn-primary {
+  width: 100%;
+  background: #111111;
+  color: #ffffff;
+}
+
+.btn-danger {
+  border-color: #b00020;
+  color: #b00020;
+}
+
+.btn-danger-solid {
+  background: #b00020;
+  border-color: #b00020;
+  color: #ffffff;
+}
+
+.actions-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.confirm-box {
+  margin-top: 24px;
+  padding: 12px;
+  border: 1px solid #b00020;
+  border-radius: 4px;
+}
+
+.confirm-text {
+  margin: 0 0 12px 0;
+  font-weight: 600;
+}
+
+.error-text {
+  color: #b00020;
+  font-size: 0.9rem;
+  margin-top: 8px;
+}
+
+.conflict-banner {
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid #b00020;
+  border-radius: 4px;
+  color: #b00020;
+}
