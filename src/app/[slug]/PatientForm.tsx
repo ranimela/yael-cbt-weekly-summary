@@ -407,9 +407,6 @@ export default function PatientForm({
           </div>
           <div className="hero-bar">
             <h1 className="page-title">{pageTitle}</h1>
-            <span className={`save-status save-status--${saveStatus}`}>
-              {STATUS_LABELS[saveStatus]}
-            </span>
           </div>
         </section>
 
@@ -578,6 +575,12 @@ export default function PatientForm({
             </div>
           </div>
         )}
+
+        <div className="status-footer">
+          <span className={`save-status save-status--${saveStatus}`}>
+            {STATUS_LABELS[saveStatus]}
+          </span>
+        </div>
       </main>
     </div>
   );
