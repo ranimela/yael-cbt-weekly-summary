@@ -1,37 +1,38 @@
 import { logEvent } from "./logger";
 
-export interface QuestionDefinition {
-  question_id: "q1" | "q2";
-  prompt_he: string;
-  max_length: number;
+export const COPING_OPTIONS = [
+  "אני גאה בעצמי",
+  "פחות טוב ממה שאני יכול",
+  "אתאמן על זה שוב בשבוע הבא",
+] as const;
+
+export type CopingOption = (typeof COPING_OPTIONS)[number];
+
+export interface SubsectionDefinition {
+  key: "challenging" | "successful";
+  title_he: string;
+  image_src: string;
+  image_alt: string;
 }
 
-export interface RatingDefinition {
-  min: 1;
-  max: 7;
-  label_he: string;
-}
+export const PAGE_TITLE_HE = "תאר שני רגעים שקרו השבוע";
 
-const SLUG_PATTERN = /^[a-z0-9_-]{1,64}$/;
-
-export const QUESTIONS: readonly QuestionDefinition[] = [
+export const SUBSECTIONS: readonly SubsectionDefinition[] = [
   {
-    question_id: "q1",
-    prompt_he: "שאלה 1 (טקסט זמני)",
-    max_length: 10000,
+    key: "challenging",
+    title_he: "רגע מבלבל או מאתגר",
+    image_src: "/images/moment-challenge.jpg",
+    image_alt: "מכונית מרוץ קומיקס בסיבוב מאתגר",
   },
   {
-    question_id: "q2",
-    prompt_he: "שאלה 2 (טקסט זמני)",
-    max_length: 10000,
+    key: "successful",
+    title_he: "רגע שבו הצלחת או נהנית",
+    image_src: "/images/moment-victory.jpg",
+    image_alt: "מכונית מרוץ קומיקס חוצה את קו הסיום",
   },
 ];
 
-export const RATING_CONFIG: RatingDefinition = {
-  min: 1,
-  max: 7,
-  label_he: "דירוג שבועי 1–7 (טקסט זמני)",
-};
+const SLUG_PATTERN = /^[a-z0-9_-]{1,64}$/;
 
 /**
  * Normalize a route slug by stripping any trailing `.html` suffix.
@@ -47,7 +48,7 @@ export function normalizeSlug(rawSlug: string): string | null {
 
 /**
  * Load per-patient passcodes from server-only PATIENTS_CONFIG_JSON env var.
- * Format: {"patient1":"<passcode>"}
+ * Format: {"p1":"<passcode>"}
  */
 export function getConfiguredPatients(): Record<string, string> {
   const raw = process.env.PATIENTS_CONFIG_JSON;

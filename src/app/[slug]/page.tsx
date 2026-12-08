@@ -2,12 +2,13 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getCookieName, verifySessionToken } from "@/lib/auth";
 import {
+  COPING_OPTIONS,
   isPatientConfigured,
   normalizeSlug,
-  QUESTIONS,
-  RATING_CONFIG,
+  PAGE_TITLE_HE,
+  SUBSECTIONS,
 } from "@/lib/config";
-import { getState } from "@/lib/db";
+import { getState, type PatientAnswers } from "@/lib/db";
 import PatientForm from "./PatientForm";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export default async function PatientPage({
 
   let initialState: {
     version: number;
-    answers: { q1: string; q2: string; rating: number | null };
+    answers: PatientAnswers;
   } | null = null;
 
   if (isAuthenticated) {
@@ -44,8 +45,9 @@ export default async function PatientPage({
   return (
     <PatientForm
       slug={slug}
-      questions={QUESTIONS}
-      ratingConfig={RATING_CONFIG}
+      pageTitle={PAGE_TITLE_HE}
+      subsections={SUBSECTIONS}
+      copingOptions={COPING_OPTIONS}
       initialState={initialState}
     />
   );

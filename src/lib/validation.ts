@@ -4,8 +4,13 @@ import {
   getCookieName,
   verifySessionToken,
 } from "./auth";
-import { isPatientConfigured, normalizeSlug } from "./config";
-import type { PatientAnswers } from "./db";
+import {
+  COPING_OPTIONS,
+  isPatientConfigured,
+  normalizeSlug,
+  type CopingOption,
+} from "./config";
+import type { MomentAnswers, PatientAnswers } from "./db";
 
 const MAX_ANSWER_LENGTH = 10000;
 
@@ -54,6 +59,48 @@ export function resolveAuthorizedPatient(
   return { ok: true, slug };
 }
 
+function validateMoment(
+  raw: unknown,
+  label: string
+): { ok: true; moment: MomentAnswers } | { ok: false; error: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: `${label} must be an object` };
+  }
+  const m = raw as Record<string, unknown>;
+  if (typeof m.whatHappened !== "string" || m.whatHappened.length > MAX_ANSWER_LENGTH) {
+    return { ok: false, error: `${label}.whatHappened must be a string <= 10000 chars` };
+  }
+  if (typeof m.firstThought !== "string" || m.firstThought.length > MAX_ANSWER_LENGTH) {
+    return { ok: false, error: `${label}.firstThought must be a string <= 10000 chars` };
+  }
+  if (
+    typeof m.alternativeInterpretation !== "string" ||
+    m.alternativeInterpretation.length > MAX_ANSWER_LENGTH
+  ) {
+    return {
+      ok: false,
+      error: `${label}.alternativeInterpretation must be a string <= 10000 chars`,
+    };
+  }
+  const copingValid =
+    m.copingChoice === null ||
+    (typeof m.copingChoice === "string" &&
+      (COPING_OPTIONS as readonly string[]).includes(m.copingChoice));
+  if (!copingValid) {
+    return { ok: false, error: `${label}.copingChoice is invalid` };
+  }
+
+  return {
+    ok: true,
+    moment: {
+      whatHappened: m.whatHappened,
+      firstThought: m.firstThought,
+      alternativeInterpretation: m.alternativeInterpretation,
+      copingChoice: m.copingChoice as CopingOption | null,
+    },
+  };
+}
+
 export function validateSavePayload(
   body: unknown
 ):
@@ -73,30 +120,23 @@ export function validateSavePayload(
   if (!obj.answers || typeof obj.answers !== "object" || Array.isArray(obj.answers)) {
     return { ok: false, error: "answers must be an object" };
   }
+
   const ans = obj.answers as Record<string, unknown>;
-  if (typeof ans.q1 !== "string" || ans.q1.length > MAX_ANSWER_LENGTH) {
-    return { ok: false, error: "q1 must be a string <= 10000 chars" };
+  const challenging = validateMoment(ans.challenging, "challenging");
+  if (!challenging.ok) {
+    return challenging;
   }
-  if (typeof ans.q2 !== "string" || ans.q2.length > MAX_ANSWER_LENGTH) {
-    return { ok: false, error: "q2 must be a string <= 10000 chars" };
-  }
-  const ratingValid =
-    ans.rating === null ||
-    (typeof ans.rating === "number" &&
-      Number.isInteger(ans.rating) &&
-      ans.rating >= 1 &&
-      ans.rating <= 7);
-  if (!ratingValid) {
-    return { ok: false, error: "rating must be null or integer 1..7" };
+  const successful = validateMoment(ans.successful, "successful");
+  if (!successful.ok) {
+    return successful;
   }
 
   return {
     ok: true,
     expected_version: obj.expected_version,
     answers: {
-      q1: ans.q1,
-      q2: ans.q2,
-      rating: ans.rating as number | null,
+      challenging: challenging.moment,
+      successful: successful.moment,
     },
   };
 }

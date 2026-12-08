@@ -10,8 +10,8 @@ import {
 import { normalizeSlug } from "../src/lib/config";
 
 test("normalizeSlug strips .html and rejects unsafe slugs", () => {
-  assert.equal(normalizeSlug("patient1.html"), "patient1");
-  assert.equal(normalizeSlug("patient1"), "patient1");
+  assert.equal(normalizeSlug("p1.html"), "p1");
+  assert.equal(normalizeSlug("p1"), "p1");
   assert.equal(normalizeSlug("patient-a_2.html"), "patient-a_2");
   assert.equal(normalizeSlug("../secret"), null);
   assert.equal(normalizeSlug(""), null);
